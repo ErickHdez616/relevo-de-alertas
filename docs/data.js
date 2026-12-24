@@ -1,0 +1,42 @@
+// One fictional evening. All times are minutes after 19:00 local time.
+export const packets = [
+  // receipt, observation, event id, printer, stream, value
+  [ 0, 0, 'E01', 'C3', 'LINK', 'UP'],
+  [ 1, 1, 'E02', 'B2', 'ROLL', 'ALERT'],
+  [ 2, 2, 'E03', 'B2', 'ROLL', 'ALERT'],
+  [ 2, 2, 'E04', 'D4', 'LINK', 'ALERT'],
+  [ 3, 3, 'E05', 'A1', 'ROLL', 'ALERT'],
+  [ 3, 2, 'E04', 'D4', 'LINK', 'ALERT'],
+  [ 4, 4, 'E06', 'B2', 'ROLL', 'ALERT'],
+  [ 5, 5, 'E07', 'E5', 'ROLL', 'ALERT'],
+  [ 5, 5, 'E08', 'A1', 'LINK', 'ALERT'],
+  [ 6, 5, 'E09', 'A1', 'LINK', 'ALERT'],
+  [ 6, 6, 'E10', 'C3', 'LINK', 'ALERT'],
+  [ 7, 7, 'E11', 'F6', 'LINK', 'ALERT'],
+  [ 8, 8, 'E12', 'A1', 'ROLL', 'ALERT'],
+  [ 8, 8, 'E13', 'E5', 'ROLL', 'ALERT'],
+  [ 9, 9, 'E14', 'A1', 'LINK', 'UP'],
+  [ 9, 8, 'E13', 'E5', 'ROLL', 'ALERT'],
+  [10, 1, 'E15', 'A1', 'ROLL', 'UP'],
+  [10, 7, 'E16', 'F6', 'LINK', 'UP'],
+  [10, 8, 'E17', null, 'ROLL', 'ALERT'],
+  [11, 8, 'E12', 'A1', 'ROLL', 'ALERT'],
+  [11,10, 'E18', 'G7', 'LINK', 'ALERT'],
+  [11,10, 'E18', 'H8', 'LINK', 'ALERT'],
+  [12, 6, 'E19', 'A1', 'ROLL', 'UP'],
+  [12,12, 'E20', 'E5', 'ROLL', 'ALERT'],
+  [12, 8, 'E21', 'C3', 'LINK', 'UP'],
+  [13,13, 'E22', 'A1', 'ROLL', 'ALERT'],
+  [14,14, 'E23', 'D4', 'LINK', 'UP'],
+  [15,15, 'E24', 'A1', 'ROLL', 'UP'],
+  [16, 6, 'E25', 'D4', 'LINK', 'ALERT'],
+  [16,10, 'E26', 'C3', 'LINK', 'ALERT'],
+  [17,17, 'E27', 'B2', 'ROLL', 'UP'],
+  [17,17, 'E28', 'C3', 'LINK', 'ALERT'],
+  [18, 5, 'E29', 'E5', 'ROLL', 'UP'],
+  [18,17, 'E30', 'A1', 'ROLL', 'ALERT'],
+  [19,19, 'E31', 'E5', 'ROLL', 'UP'],
+  [20,20, 'E32', 'A1', 'ROLL', 'ALERT']
+].map(([rx,at,id,unit,line,value])=>({rx,at,id,unit,line,value}))
+export const primary='A1/ROLL'
+export const stops=[8,9,10,11,12,13,14,15,16,17,18,19,20]

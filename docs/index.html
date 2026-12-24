@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="es-MX">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <meta name="description" content="Una mesa de soporte para practicar cómo ordenar señales tardías y pasar un caso al turno que sigue. Ejercicio local con datos ficticios.">
+  <title>Relevo de alertas · Mesa de práctica</title>
+  <link rel="stylesheet" href="view.css">
+  <script type="module" src="workspace.js"></script>
+</head>
+<body>
+  <noscript>Activa JavaScript para recorrer los avisos. Turn on JavaScript to replay the alerts.</noscript>
+  <header>
+    <div class="bar wrap">
+      <div class="brand">
+        <svg width="35" height="35" viewBox="0 0 40 40" fill="none" aria-hidden="true">
+          <path d="M2 12h25l-8-8m8 8-8 8M38 28H13l8-8m-8 8 8 8" stroke="currentColor" stroke-width="4" stroke-linejoin="round"/>
+        </svg>
+        <span id="mark">Relevo de alertas</span>
+      </div>
+      <nav><a id="rules" href="#procedimiento">Procedimiento</a><a id="code" href="https://github.com/ErickHdez616/relevo-de-alertas">Código</a><button id="lang" lang="en">EN</button></nav>
+    </div>
+  </header>
+  <main id="desk" class="wrap"></main>
+  <div role="status" aria-live="polite" class="sr" id="announce"></div>
+</body>
+</html>
