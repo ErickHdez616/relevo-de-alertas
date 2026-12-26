@@ -1,4 +1,4 @@
-// One fictional evening. All times are minutes after 19:00 local time.
+// Authored log of one shift. All times are minutes after 19:00 local time.
 export const packets = [
   // receipt, observation, event id, printer, stream, value
   [ 0, 0, 'E01', 'C3', 'LINK', 'UP'],

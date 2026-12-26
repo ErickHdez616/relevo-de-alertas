@@ -1,5 +1,5 @@
 // Intake, reconstruction and shift ownership are three different operations.
-// Minutes are local offsets within one simulated hour, not device timestamps.
+// Minutes are local offsets within one hour in the log, not device timestamps.
 export const states=Object.freeze(['review','visit','refresh','watch','clear'])
 const actionOrder=new Map(states.map((s,i)=>[s,i]))
 const validMinute=x=>Number.isInteger(x)&&x>=0&&x<60
@@ -101,7 +101,7 @@ export function advance(previous,view){
   return {minute:view.minute,history,owners}
 }
 
-// The outgoing and incoming desks act in separate steps. The example never
+// The outgoing and incoming desks act in separate steps. This shift log never
 // grants device access, opens a real ticket or contacts any technician.
 export function move(session,key,expected,kind){
   const old=session?.owners[key]
@@ -131,4 +131,15 @@ export function note(ticket,record,minute,en=false){
   const owner=desk(record)
   const stage=record.stage==='offered'?t('Cambio pendiente.','Transfer pending.'):record.stage==='accepted'?t('Cambio aceptado.','Transfer accepted.'):t('Sin solicitud.','No transfer requested.')
   return [`${clock(minute)} | ${key} · ${label} | ${t('Turno','Desk')} ${owner} | v${record.version}`,refs,recommendation,stage].join('\n')
+}
+
+// The shift spans 19:00 through 19:20 inclusive. Count every arrival,
+// including duplicate or disputed messages. Event time is a separate axis.
+export function arrivalsByMinute(received){
+  const bins=Array(21).fill(0)
+  for(const {rx} of received){
+    if(!Number.isInteger(rx)||rx<0||rx>=bins.length)throw RangeError('receipt outside chart range')
+    bins[rx]++
+  }
+  return bins
 }

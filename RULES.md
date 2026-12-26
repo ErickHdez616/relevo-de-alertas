@@ -1,13 +1,13 @@
-# Reglas del ejercicio · Decision rules
+# Reglas del relevo · Decision rules
 
 ## De la entrega al caso
 
-Cada fila tiene un minuto de recepción `rx`, un minuto observado `at`, identificador `id`, equipo `unit`, canal `line` y valor `value`. Un minuto es un entero entre 0 y 59 dentro de la misma hora ficticia. Se usa la posición en el lote para desempatar llegadas simultáneas.
+Cada fila tiene un minuto de recepción `rx`, un minuto observado `at`, identificador `id`, equipo `unit`, canal `line` y valor `value`. Un minuto es un entero entre 0 y 59 dentro de una hora de registro. Se usa la posición en el lote para desempatar llegadas simultáneas.
 
 1. Sin minuto de recepción válido se rechaza la reconstrucción completa. Con un corte válido, solo entran entregas recibidas hasta ese minuto, inclusive.
 2. Una fila incompleta, una lectura del futuro o un valor fuera del vocabulario se aparta. Una fila inválida no participa en la comparación de identificadores.
 3. Un mismo identificador puede repetirse si coinciden minuto observado, equipo, canal y valor. Se usa la primera copia. Si varía ese contenido, todas las versiones del identificador quedan en conflicto y **cada caso afectado** va a revisión. A las 19:11 E18 afecta a G7 y H8.
-4. Dentro de equipo y canal se ordena por lectura. Dos valores incompatibles en el mismo minuto activan revisión aun si después llega una recuperación. Véase F6 a las 19:10 o E5 a las 19:18. La simulación conserva la duda histórica hasta corregir el origen.
+4. Dentro de equipo y canal se ordena por lectura. Dos valores incompatibles en el mismo minuto activan revisión aun si después llega una recuperación. Véase F6 a las 19:10 o E5 a las 19:18. La bitácora conserva la duda histórica hasta corregir el origen.
 5. Si la lectura más reciente es `UP`, el caso queda recuperado. Una recuperación antigua no garantiza que el equipo siga funcionando. Para cualquier decisión real faltaría confirmar la vigencia de toda la telemetría.
 6. En una serie abierta se cuentan minutos de alerta distintos posteriores a la última recuperación. Si la alerta más reciente tiene **más de seis minutos**, se pide otra lectura. Si tiene seis minutos o menos, una separación de **al menos tres** entre la primera y la última permite evaluar una visita. En otro caso se observa.
 
@@ -33,7 +33,7 @@ Al guardar un caso, el JSON conserva la nota, el detalle de ese caso y sus movim
 
 Each combination starts with five observed values at minutes 0, 1, 3, 4 and 8. A value is either `UP` or `ALERT`. Each of the 120 permutations assigns those observations to receipt slots 8 through 12. All five readings have arrived at each cutoff (12, 13, 14 and 15). The independent reference walks the original sequence backwards until recovery. The browser implementation only sees the delivered packets.
 
-| State | Cases | Meaning in this exercise |
+| State | Cases | Decision |
 | --- | ---: | --- |
 | clear | 7,680 | Latest observed value shows recovery |
 | watch | 2,880 | A fresh alert needs more evidence |
@@ -43,4 +43,4 @@ Each combination starts with five observed values at minutes 0, 1, 3, 4 and 8. A
 
 For the binary comparison, watch, refresh and visit all count as open. The last arrival can disagree with the latest observation only when they are different packets. That happens in four of five orders by final position. Of those, one quarter have a recovery delivered last and an alert observed last. The reverse accounts for another quarter. This gives 3,072 errors in each direction. Repeating the first delivered packet at the cutoff is a separate invariant check within every case.
 
-The grid excludes invalid packets, conflicting IDs and ties in observation time. The shift timeline and unit tests cover examples of those conditions separately. A real service would also need clock normalization, authenticated operators, durable storage, concurrency control, channel-specific thresholds and an explicit way to resolve disputed observations. This demo does not evaluate those capabilities.
+The grid excludes invalid packets, conflicting IDs and ties in observation time. The shift timeline and engine checks cover those conditions separately. A real service would also need clock normalization, authenticated operators, durable storage, concurrency control, channel-specific thresholds and an explicit way to resolve disputed observations. Those capabilities are outside the scope of this tool.

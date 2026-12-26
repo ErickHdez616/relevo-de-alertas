@@ -1,8 +1,8 @@
 # Relevo de alertas · Alert handoff
 
-[Probar en español](https://erickhdez616.github.io/relevo-de-alertas/) · [Try in English](https://erickhdez616.github.io/relevo-de-alertas/?lang=en) · [Reglas y medición / Rules and evaluation](RULES.md)
+[Turno en español](https://erickhdez616.github.io/relevo-de-alertas/) · [Shift log in English](https://erickhdez616.github.io/relevo-de-alertas/?lang=en) · [Reglas y medición / Rules and evaluation](RULES.md)
 
-A las 19:10 llega una recuperación. ¿Cerrarías el caso? La impresora la registró a las 19:01 y después volvió a pedir rollo. Programé una mesa de práctica que muestra las dos horas y deja recorrer el turno minuto a minuto.
+A las 19:10 llega una recuperación. ¿Cerrarías el caso? La impresora la registró a las 19:01 y después volvió a pedir rollo. Programé una bitácora que muestra las dos horas y deja recorrer el turno minuto a minuto.
 
 ![Mesa de relevo con la secuencia de señales de una impresora](preview.jpg)
 
@@ -12,17 +12,17 @@ A las 19:10 llega una recuperación. ¿Cerrarías el caso? La impresora la regis
 2. Avanza a las **19:11**. La repetición de E12 deja vigente la propuesta.
 3. A las **19:12**, la recuperación E19 de las 19:06 interrumpe la serie. Solo queda la alerta de 19:08. La propuesta se anula para que B lea la evidencia actual.
 4. A las **19:13**, E22 completa otra serie. Propón el cambio y pulsa **Aceptar como B**. Guarda la nota y el registro. El JSON contiene cuatro movimientos de A1, termina en la revisión 6 y muestra que B recibió el caso.
-5. [Prueba el enlace de D4 a las 19:16](https://erickhdez616.github.io/relevo-de-alertas/?minute=16&case=D4%2FLINK). ¿Por qué la última entrega volvería a abrir un caso ya recuperado?
+5. [Revisa D4 a las 19:16](https://erickhdez616.github.io/relevo-de-alertas/?minute=16&case=D4%2FLINK). ¿Por qué la última entrega volvería a abrir un caso ya recuperado?
 
-Adelantar recorre los minutos intermedios. Retroceder, recargar o reiniciar abre una práctica nueva. Los enlaces fijan el minuto y la selección. Las acciones de un turno se quedan en memoria hasta guardar su copia local.
+Adelantar recorre los minutos intermedios. Retroceder, recargar o reiniciar restablece los traspasos. Los enlaces fijan el minuto y la selección. Las acciones de un turno se quedan en memoria hasta guardar su copia local.
 
 ## Qué medí
 
-El turno de ejemplo tiene **36 entregas**. Al corte final hay 30 utilizables, tres repeticiones, una entrega sin equipo y dos con un identificador en disputa. Además hay lecturas válidas que se contradicen al mismo minuto. Las separé de los problemas de formato.
+El registro tiene **36 entregas**. Al corte final hay 30 utilizables, tres repeticiones, una entrega sin equipo y dos con un identificador en disputa. Además hay lecturas válidas que se contradicen al mismo minuto. Las separé de los problemas de formato.
 
 Comparé la reconstrucción en JavaScript con una referencia independiente en Python. Coincidieron en las **15,360 combinaciones** de cinco lecturas binarias, todos sus órdenes de llegada y cuatro momentos de consulta. Usar solo la última entrega habría cerrado 3,072 casos abiertos y dejado abiertos 3,072 recuperados. Repetir el primer paquete de cada combinación mantuvo intacta la evidencia de la decisión.
 
-Las proporciones dependen del diseño exhaustivo de este ejercicio. Para estimar un impacto real habría que contrastar los criterios con el equipo responsable, medir la distribución real de retrasos y revisar casos cerrados con evidencia independiente.
+Las proporciones dependen del peso asignado a cada orden de llegada. Para estimar un impacto real habría que contrastar los criterios con el equipo responsable, medir la distribución real de retrasos y revisar casos cerrados con evidencia independiente.
 
 ## Run locally
 
@@ -34,14 +34,14 @@ python verify/check.py
 python -m http.server 8000 --bind 127.0.0.1 --directory docs
 ```
 
-Open [the English desk](http://127.0.0.1:8000/?lang=en). Compare **By receipt** with **By reading**. Select A1's roll at 19:10, request a handoff and advance through 19:11 and 19:12. A replay preserves the request. A delayed recovery splits the run, so B must see a fresh proposal. At 19:13, request again and accept as B. Save the JSON to inspect the four actions and their revisions. Moving back in time resets the exercise.
+Open [the English desk](http://127.0.0.1:8000/?lang=en). Compare **By receipt** with **By reading**. Select A1's roll at 19:10, request a handoff and advance through 19:11 and 19:12. A replay preserves the request. A delayed recovery splits the run, so B must see a fresh proposal. At 19:13, request again and accept as B. Save the JSON to inspect the four actions and their revisions. Moving back in time resets the handoff history.
 
 ## How it works
 
-- [Input](docs/data.js) supplies a fictional shift. [The engine](docs/engine.js) checks the cutoff, groups readings by printer and channel and derives the next step. [The interface](docs/workspace.js) renders the queue and exports one ticket.
-- [Tests](test/engine.test.js) cover boundaries, mixed identifiers, handoff revisions and stale notes. [The Python comparison](verify/check.py) drives [the JavaScript replay](verify/replay.mjs) over 15,360 cases. The observed-time rule agreed with the reference in every case. Reading the last arrival alone produced 3,072 false closures and 3,072 false open states.
-- The exercise gives equal weight to all arrival orders. Those counts describe the test grid. The sample provides no estimate of real-world error rates.
+- [Input](docs/data.js) supplies a shift I wrote for this analysis. [The engine](docs/engine.js) checks the cutoff, groups readings by printer and channel and derives the next step. [The interface](docs/workspace.js) renders the queue and exports one ticket.
+- [Engine checks](test/engine.test.js) cover boundaries, mixed identifiers, handoff revisions and stale notes. [The Python comparison](verify/check.py) drives [the JavaScript replay](verify/replay.mjs) over 15,360 cases. The observed-time rule agreed with the reference in every case. Reading the last arrival alone produced 3,072 false closures and 3,072 false open states.
+- The calculation gives equal weight to all arrival orders. Those counts describe these combinations. Actual incident rates remain unknown.
 
-Proyecto personal creado con asistencia de IA y datos sintéticos. Las reglas y los turnos son ficticios. Todo ocurre en una pestaña. No se controlan equipos, no se asignan técnicos y no hay autenticación entre operadores.
+Definí los turnos, las horas y las reglas con asistencia de IA. No se controlan equipos, no se asignan técnicos y no hay autenticación entre operadores.
 
-Personal project built with AI assistance and fictional data. Recommendations are deterministic. Both desks share one browser session. No real ticket, service request or hardware action is created.
+I built the log and decision rules with AI assistance. Recommendations are deterministic. Both desks share one browser session. No real ticket, service request or hardware action is created.

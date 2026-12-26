@@ -225,3 +225,22 @@ test('simular el relevo completo deja un historial verificable',()=>{
   assert.deepEqual(s.history.map(r=>[r.minute,r.kind]),[[10,'offer'],[12,'void'],[13,'offer'],[13,'accept']])
   assert.equal(desk(s.owners[primary]),'B')
 })
+
+import { arrivalsByMinute as histogram, replay as snapshot } from '../docs/engine.js'
+import {packets as messages,stops as cutoffs} from '../docs/data.js'
+import {test as checkBins} from 'node:test'
+import * as binsAssert from 'node:assert/strict'
+checkBins('timeline bins match all arrivals and exclude future receipts at every cutoff',()=>{
+  for(const minute of cutoffs){
+    const bins=histogram(snapshot(messages,minute).arrived)
+    binsAssert.equal(bins.length,21)
+    binsAssert.equal(bins.reduce((a,b)=>a+b,0),messages.filter(m=>m.rx<=minute).length)
+    bins.forEach((n,i)=>binsAssert.equal(n,i<=minute?messages.filter(m=>m.rx===i).length:0))
+  }
+})
+checkBins('late arrival stays in its receipt bin even when a different observation led to closure',()=>{
+  const delay=messages.find(m=>m.id==='E15'),bins=histogram([delay])
+  binsAssert.equal(bins[1],0)
+  binsAssert.equal(bins[10],1)
+  for(const rx of [-1,21,1.4,null,'10'])binsAssert.throws(()=>histogram([{rx}]),RangeError)
+})

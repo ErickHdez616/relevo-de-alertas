@@ -3,9 +3,9 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="color-scheme" content="light">
-  <meta name="description" content="Una mesa de soporte para practicar cómo ordenar señales tardías y pasar un caso al turno que sigue. Ejercicio local con datos ficticios.">
-  <title>Relevo de alertas · Mesa de práctica</title>
+  <meta name="color-scheme" content="dark">
+  <meta name="description" content="Cronología de 36 avisos de impresoras. Ordeno las señales por hora de lectura antes de entregar el turno.">
+  <title>Relevo de alertas · Bitácora de turno</title>
   <link rel="stylesheet" href="view.css">
   <script type="module" src="workspace.js"></script>
 </head>
@@ -22,7 +22,7 @@
       <nav><a id="rules" href="#procedimiento">Procedimiento</a><a id="code" href="https://github.com/ErickHdez616/relevo-de-alertas">Código</a><button id="lang" lang="en">EN</button></nav>
     </div>
   </header>
-  <main id="desk" class="wrap"></main>
+  <div id="radio" hidden></div>  <main tabindex="-1" id="desk" class="wrap"></main>
   <div role="status" aria-live="polite" class="sr" id="announce"></div>
 </body>
 </html>

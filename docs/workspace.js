@@ -1,4 +1,4 @@
-import {advance,clock,desk,move,note,replay,states} from './engine.js'
+import {arrivalsByMinute,advance,clock,desk,move,note,replay,states} from './engine.js'
 import {packets,primary,stops} from './data.js'
 
 const $=selector=>document.querySelector(selector)
@@ -46,14 +46,106 @@ function why(row){
   })[row.why]
 }
 
+// Bin only events received at or before the selected cutoff.
+// The large display and the handoff log share one cut of the original data.
+const opening=!args.has('minute')&&!args.has('case')
+function segments(){
+ const active=['abcdef','bc','abged','abgcd','fgbc','afgcd','afgcde','abc','abcdefg','abcdfg']
+ const parts={
+ a:'15,1 90,1 100,11 85,27 21,27 5,12',
+ b:'102,14 106,19 106,79 95,90 80,76 80,34',
+ c:'95,95 106,106 106,166 102,171 80,151 80,109',
+ d:'20,158 85,158 100,174 90,184 15,184 5,173',
+ e:'3,171 0,167 0,106 11,95 26,109 26,149',
+ f:'3,14 26,34 26,76 11,90 0,79 0,19',
+ g:'13,92.5 26,80 80,80 93,92.5 80,105 26,105'
+ }
+ let x=0,els=''
+ for(const ch of clock(minute)){
+   if(ch===':'){
+     els+='<g fill="url(#amber)"><rect x="'+(x+3)+'" y="48" width="24" height="25" rx="4"/><rect x="'+(x+3)+'" y="113" width="24" height="25" rx="4"/></g>'
+     x+=40
+   }else{
+     const mask=active[Number(ch)]
+     els+='<g transform="translate('+x+' 0)">'+Object.keys(parts).map(k=>'<polygon class="'+(mask.includes(k)?'burn':'dim')+'" points="'+parts[k]+'"/>').join('')+'</g>'
+     x+=115
+   }
+ }
+ return '<svg class="digital" viewBox="0 0 494 185" role="img" aria-label="'+t('Corte a las ','Review time ')+clock(minute)+'"><defs><linearGradient id="amber" x1=".04" y1="0" x2=".1" y2="1"><stop stop-color="#ff8534"/><stop offset="1" stop-color="#ff3b18"/></linearGradient><pattern id="fins" width="1" height="3" patternUnits="userSpaceOnUse"><path d="M0 .49H1" stroke="#160000" opacity=".25" stroke-width=".54"/></pattern></defs>'+els+'<rect width="494" height="185" fill="url(#fins)"/></svg>'
+}
+function measureLabel(i,n){
+ return clock(i)+' · '+n+(n===1?t(' aviso',' alert'):t(' avisos',' alerts'))
+}
+function signal(){
+ const counts=arrivalsByMinute(view.arrived).slice(0,minute+1)
+ const mx=Math.max(4,...counts)
+ const nx=1200/(counts.length*5),bw=nx*.727
+ let lamps=''
+ for(let i=0;i<counts.length;i++){
+   const n=counts[i]
+   const label=measureLabel(i,n)
+   lamps+='<g><title>'+label+'</title>'
+   for(let j=0;j<5;j++){
+     const height=n?Math.round(160*n/mx):1.8
+     const x=(i*5+j*.866+.268)*nx+(nx-bw)/2
+     const top=90-height/2
+     lamps+='<rect fill="'+(n?'url(#hotline)':'#774335')+'" x="'+x.toFixed(1)+'" y="'+top+'" width="'+bw.toFixed(1)+'" height="'+height+'" rx="'+Math.min(height/2,bw/2).toFixed(1)+'"/>'
+   }
+   lamps+='</g>'
+ }
+ const desc=t('Avisos recibidos por minuto','Alerts received per minute')
+ const legend=counts.map((n,m)=>clock(m)+' · '+n).join(' / ')
+ const current=measureLabel(minute,counts[minute])
+ const scrub='<input id="listen" type="range" min="0" max="'+minute+'" step="1" value="'+minute+'" aria-label="'+desc+'" aria-valuetext="'+current+'" style="--endcap:'+(50/counts.length)+'%">'
+ return '<figure class="radio-wave"><div class="levels"><svg viewBox="0 0 1200 180" preserveAspectRatio="none" role="img" aria-label="'+desc+'. '+legend+'"><defs><linearGradient id="hotline" x1="0" y1="0" x2="1200" y2="10" gradientUnits="userSpaceOnUse"><stop stop-color="#ed341d"/><stop offset=".23" stop-color="#fb601d"/><stop offset=".51" stop-color="#ffac39"/><stop offset=".75" stop-color="#ff5d1a"/><stop offset="1" stop-color="#fa3611"/></linearGradient></defs>'+lamps+'</svg>'+scrub+'</div><figcaption><span>19:00</span><output for="listen">'+current+'</output><span>'+clock(minute)+'</span></figcaption></figure>'
+}
+function updateRadio(){
+ const radio=$('#radio')
+ if(!opening)return
+ radio.hidden=false
+ const heading=t('Cambio de turno','Shift change')
+ radio.innerHTML='<div class="deck"><div class="clockface">'+segments()+'</div><div class="headunit"><h1>'+heading+'</h1><p>'+view.arrived.length+t(' avisos de las impresoras.',' printer alerts.')+'</p><a href="#desk">'+t('Abrir bitácora','View shift log')+'<svg aria-hidden="true" width="24" height="20" viewBox="0 0 24 20" fill="none" stroke="currentColor" stroke-width="2.1"><path d="M0 10h22M13 1l9 9-9 9"/></svg></a></div>'+signal()+'<div class="dial"><button id="backstep" aria-label="'+t('Un minuto antes','One minute earlier')+'" data-time="'+(minute-1)+'" '+(minute===8?'disabled':'')+'>−</button><span>'+t('Minuto de corte','Cutoff minute')+'</span><button id="frontstep" aria-label="'+t('Un minuto después','One minute later')+'" data-time="'+(minute+1)+'" '+(minute===20?'disabled':'')+'>+</button></div>'+(session.history.length?'<small class="caution">'+t('Retroceder reinicia los traspasos.','Going back resets all transfers.')+'</small>':'')+'</div>'
+ const slider=$('#listen')
+ const counts=arrivalsByMinute(view.arrived)
+ const tracks=radio.querySelectorAll('.levels svg g')
+ const readAt=i=>{
+   const text=measureLabel(i,counts[i])
+   slider.setAttribute('aria-valuetext',text)
+   radio.querySelector('output').value=text
+   tracks.forEach((el,pos)=>el.classList.toggle('heard',pos===i))
+ }
+ slider.addEventListener('input',()=>readAt(slider.valueAsNumber))
+ readAt(minute)
+}
+function volume(){
+  const totals=arrivalsByMinute(view.arrived)
+  const top=Math.max(4,...totals)
+  const bars=totals.map((n,m)=>{
+    const h=m>minute?0:Math.round(n*60/top)
+    const info=m>minute?t('Después del corte','After cutoff'):t(n+' mensajes',n+' messages')
+    return `<g class="${m===minute?'now':m>minute?'future':'past'}"><title>${clock(m)} · ${info}</title>
+      <rect x="${m*12+2}" y="5" width="8" height="67" rx="1" class="line-bg"/>
+      <rect x="${m*12+2}" y="${72-h}" width="8" height="${h}" rx="1" class="line-n"/>
+    </g>`
+  }).join('')
+  const desc=t('Mensajes por minuto','Messages per minute')
+  const text=totals.slice(0,minute+1).map((n,i)=>clock(i)+', '+n).join(' · ')
+  return `<figure class="volume">
+    <figcaption>${desc}<strong>${view.arrived.length} ${t('en total','total')}</strong></figcaption>
+    <svg viewBox="0 0 252 80" aria-label="${desc}: ${text}" role="img">
+      ${bars}<path d="M${minute*12+1} 76h10" stroke="#ffc373" stroke-width="2.2" />
+    </svg>
+    <div class="scale" aria-hidden="true"><span>19:00</span><span>19:10</span><span>19:20</span></div></figure>`
+}
 function mast(){
   return `<section class="mast">
     <div class="title">
-      <div class="kicker"><i></i>${t('Práctica de soporte','Support exercise')} <b>/</b> ${t('Impresoras de etiquetas','Label printers')}</div>
-      <h1>${t('¿Cerrarías el caso?','Would you close the ticket?')}</h1>
-      <p>${t('Una señal de recuperación tardó nueve minutos en llegar. Revisa cuándo ocurrió y decide qué dejar al siguiente turno.',
-      'A recovery signal took nine minutes to arrive. Check when it happened and decide what to pass to the next shift.')}</p>
+      <div class="kicker"><i></i>${t('Bitácora','Shift log')} <b>/</b> ${t('Impresoras de etiquetas','Label printers')}</div>
+      <${opening?'h2':'h1'}>${t('Relevo de turno','Shift handoff')}</${opening?'h2':'h1'}>
+      <p>${t('El aviso de las 19:01 llegó nueve minutos tarde. La hora de lectura cambia qué casos siguen abiertos.',
+      'A 19:01 reading arrived nine minutes late. Event time changes which tickets stay open.')}</p>
     </div>
+    ${volume()}
     <div class="timer">
       <div class="sub">${t('Hora de corte','Review time')}</div>
       <div class="when"><button id="prev" aria-label="${t('Minuto anterior','Previous minute')}" ${minute===8?'disabled':''}>−</button>
@@ -138,7 +230,7 @@ function handoff(row,record){
   const act=(kind,label)=>`<button data-version="${record.version}" data-action="${kind}" id="${kind}" class="${kind==='withdraw'?'outline':'cta'}">${label}</button>`
   const actions=sent?act('withdraw',t('Retirar','Withdraw'))+act('accept',t('Aceptar como B','Accept as B')):received?'':row.state==='clear'?'':act('offer',t('Proponer relevo','Request handoff'))
   const pending=sent?t('A conserva el caso hasta que B acepte.','A keeps the ticket until B accepts.'):received?t('B aceptó el caso. El historial sigue activo.','B accepted the ticket. The log stays active.'):
-    row.state==='clear'?t('Caso recuperado. No necesita relevo.','Recovered. No transfer needed.'):t('Simula ambos turnos sin enviar nada.','Play both desks. Nothing is sent.')
+    row.state==='clear'?t('Caso recuperado. No necesita relevo.','Recovered. No transfer needed.'):t('El responsable actual conserva el caso hasta que acepte el siguiente turno.','The current owner keeps the ticket until the next desk accepts it.')
   const changes=session.history.filter(r=>r.key===row.key)
   return `<section class="handoff" id="relevo">
     <div class="handline"><div><div class="sub">${t('Responsable','Owner')} · v${record.version}</div><h3>${t('Turno','Desk')} ${desk(record)}</h3><p>${pending}</p></div>
@@ -155,24 +247,25 @@ function instructions(){
   const cards=[
     [t('Comprueba la hora','Check the time'),t('Cada impresora tiene dos señales independientes. Agrupa por equipo y tipo. Una recuperación interrumpe la serie. Dos alertas separadas por tres minutos o más permiten evaluar una visita si la última tiene seis minutos o menos.',
       'Each printer has two independent signals. Group by unit and signal. A recovery breaks a run. Two alerts spaced at least three minutes apart warrant a review if the latest is at most six minutes old.')],
-    [t('Prueba el minuto 12','Try minute 12'),t('A las 19:10, propón el relevo del rollo A1. Avanza a las 19:11 y a las 19:12. Un duplicado deja la solicitud intacta. La señal tardía cambia la evidencia y la anula. A las 19:13 puedes volver a proponer y aceptar.',
+    [t('El relevo de las 19:12','The 19:12 handoff'),t('A las 19:10, propón el relevo del rollo A1. Avanza a las 19:11 y a las 19:12. Un duplicado deja la solicitud intacta. La señal tardía cambia la evidencia y la anula. A las 19:13 puedes volver a proponer y aceptar.',
       'At 19:10 request a handoff for the A1 roll. Go to 19:11, then 19:12. A replay leaves the request intact. A late reading changes the evidence and cancels the request. At 19:13 request again and accept.')],
-    [t('Busca el error inverso','Try the opposite error'),t('A las 19:16 revisa D4. Una alerta vieja llega después de la recuperación. En F6 dos lecturas incompatibles del mismo minuto exigen revisión. No se descartan alertas por su antigüedad sin dejar registro.',
+    [t('La alerta anterior','The earlier alert'),t('A las 19:16 revisa D4. Una alerta vieja llega después de la recuperación. En F6 dos lecturas incompatibles del mismo minuto exigen revisión. No se descartan alertas por su antigüedad sin dejar registro.',
       'At 19:16 check D4. An older alert arrives after recovery. In F6 two conflicting readings for the same minute require manual review. Old alerts remain in the log.')]
   ]
   return `<section id="procedimiento" class="guidebox">
     <h2>${t('Un relevo en tres pasos','A handoff in three steps')}</h2>
     <div class="cards">${cards.map(([title,copy],i)=>`<article><b>0${i+1}</b><h3>${title}</h3><p>${copy}</p></article>`).join('')}</div>
     <div class="bench">
-      <span>${t('Prueba reproducible','Reproducible check')}</span>
-      <p>${t('En 15,360 escenarios artificiales, decidir solo por la última llegada produjo 3,072 falsos cierres y 3,072 falsas aperturas. La reconstrucción coincidió con el cálculo independiente. Esta distribución fue diseñada para poner a prueba el orden de llegada.', 'In 15,360 simulated cases, the last receipt alone yielded 3,072 false closures and 3,072 false openings. Reconstruction matched an independent calculation. The inputs were designed to test arrival order.')}</p>
+      <span>${t('Efecto del orden de llegada','Impact of arrival order')}</span>
+      <p>${t('Enumeré 15,360 combinaciones de tiempos y estados. Usar el último aviso recibido como criterio de cierre produjo 3,072 falsos cierres y 3,072 falsas aperturas. La reconstrucción coincidió con el cálculo independiente. Cada permutación tiene el mismo peso en el recuento.', 'I enumerated 15,360 time and status combinations. Using the last arrival alone led to 3,072 false closures and 3,072 false openings. Reconstruction matched an independent calculation. I weighted each arrival sequence equally.')}</p>
       <a href="https://github.com/ErickHdez616/relevo-de-alertas/blob/main/RULES.md">${t('Ver método y límites','See method and limits')}</a>
     </div>
   </section>
-  <footer><span>${t('Simulación local. Datos, reglas y turnos ficticios. No se controlan equipos ni se solicitan visitas.','Local simulation. Fictional readings, rules and shifts. No device control or service calls.')}</span><a href="https://github.com/ErickHdez616/relevo-de-alertas">${t('Código y documentación','Code and documentation')}</a></footer>`
+  <footer><span>${t('Escribí esta bitácora con apoyo de IA. Los relevos modifican el registro de la sesión. Erick Hernández.','I authored this log with AI assistance. Handoffs update this session’s record. Erick Hernández.')}</span><a href="https://github.com/ErickHdez616/relevo-de-alertas">${t('Código y documentación','Code and documentation')}</a></footer>`
 }
 
 function render(focus=''){
+  updateRadio()
   const row=view.tickets.find(x=>x.key===selected)
   const record=session.owners[selected]
   document.documentElement.lang=en?'en':'es-MX'
@@ -181,7 +274,7 @@ function render(focus=''){
   $('#rules').textContent=t('Procedimiento','Method')
   $('#code').textContent=t('Código','Code')
   $('#mark').textContent=t('Relevo de alertas','Alert handoff')
-  document.title=t('Relevo de alertas · Mesa de práctica','Alert handoff · Practice desk')
+  document.title=t('Relevo de alertas · Bitácora de turno','Alert handoff · Shift log')
   $('#desk').innerHTML=`${mast()}
     <div class="work">
       ${queue()}
@@ -203,7 +296,7 @@ function render(focus=''){
 }
 function download(){
   const row=view.tickets.find(t=>t.key===selected)
-  const report={simulation:true,minute,selected,note:note(row,session.owners[selected],minute,en),ticket:row,history:session.history.filter(e=>e.key===selected),owner:desk(session.owners[selected])}
+  const report={source:"authored-shift-log",minute,selected,note:note(row,session.owners[selected],minute,en),ticket:row,history:session.history.filter(e=>e.key===selected),owner:desk(session.owners[selected])}
   const url=URL.createObjectURL(new Blob([JSON.stringify(report,null,2)+'\n'],{type:'application/json'}))
   const a=document.createElement('a')
   a.href=url
@@ -248,6 +341,8 @@ document.addEventListener('click',e=>{
       if(session.history.length>before.history.length)explanation=kindLabel('void')
     }
     minute=to
+    if(minute===8&&focus==='backstep')focus='frontstep'
+    if(minute===20&&focus==='frontstep')focus='backstep'
     if(!session.owners[selected])selected=primary
     if((minute===8&&focus==='prev')||(minute===20&&focus==='next'))focus='time-'+minute
   }else return
